@@ -31,6 +31,7 @@ local mason_servers = {
     "bashls",
     "marksman", -- markdown
     "omnisharp", -- c#
+    "ols", -- odin (also installs odinfmt; needs `odin` on PATH)
 }
 
 -- Servers that come with their own toolchain, so mason must not manage them.

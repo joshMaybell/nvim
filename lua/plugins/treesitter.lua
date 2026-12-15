@@ -37,6 +37,7 @@ local ensure_installed = {
     "markdown_inline",
     "mermaid",
     "objc",
+    "odin",
     "powershell",
     "printf",
     "prisma",

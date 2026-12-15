@@ -61,6 +61,7 @@ return {
                 html = { "prettier" },
                 css = { "prettier" },
                 scss = { "prettier" },
+                odin = { "odinfmt" }, -- installed with ols
                 -- Anything else (rust, c, swift, c#, elixir, ...) is formatted by its language server.
             },
             default_format_opts = { lsp_format = "fallback" },

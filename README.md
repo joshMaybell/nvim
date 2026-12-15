@@ -93,6 +93,20 @@ sure `sourcekit-lsp` runs from a shell; Neovim adds
 `:LspStatus` in a `.swift` buffer shows whether the server attached and
 which directory it picked as the project root.
 
+### Odin
+
+The compiler comes from the system: `odin` has to be on `PATH`. The language
+server, `ols`, and the formatter, `odinfmt`, are installed together by mason.
+
+- `ols` finds the standard library through `odin root` and runs `odin check`
+  on save, so compile errors appear after writing the file.
+- `<leader>ff` formats with `odinfmt`, which reads the nearest `odinfmt.json`.
+- Files are indented with tabs, as `odinfmt` writes them
+  (`after/ftplugin/odin.lua`).
+- A project with its own collections or checker flags describes them in an
+  `ols.json` at its root.
+- After updating the compiler, update `ols` to match: `:MasonInstall ols`.
+
 ### Indentation
 
 Neovim ships an indent script for most languages and those are used as they
