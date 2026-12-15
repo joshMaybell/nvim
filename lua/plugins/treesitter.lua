@@ -25,6 +25,7 @@ local ensure_installed = {
     "git_rebase",
     "gitignore",
     "gleam",
+    "glsl",
     "html",
     "ini",
     "javascript",

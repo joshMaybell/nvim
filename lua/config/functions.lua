@@ -37,10 +37,29 @@ function ClearTerm(reset)
     vim.opt_local.scrollback = 10000
 end
 
---- Sort Python imports (isort) in the current buffer.
+--- True when a Python buffer's imports are sorted by pyright: projects that
+--- use ruff have ruff_organize_imports in their formatter list instead.
+local function pyright_sorts_imports(bufnr)
+    return vim.bo[bufnr].filetype == "python"
+        and not require("config.python").uses_ruff(bufnr)
+end
+
+--- Sort Python imports in the current buffer: pyright's organize imports, or
+--- ruff in a ruff project.
 function SortImports()
-    if vim.bo.filetype == "python" then
-        require("conform").format({ formatters = { "isort" }, timeout_ms = 5000 })
+    local bufnr = vim.api.nvim_get_current_buf()
+    if vim.bo[bufnr].filetype ~= "python" then
+        return
+    end
+    if pyright_sorts_imports(bufnr) then
+        if not require("config.python").organize_imports(bufnr) then
+            vim.notify("pyright is not attached", vim.log.levels.WARN)
+        end
+    else
+        require("conform").format({
+            formatters = { "ruff_organize_imports" },
+            timeout_ms = 5000,
+        })
     end
 end
 
@@ -48,6 +67,10 @@ end
 --- lua/plugins/format.lua, falling back to the language server.
 --- Python gets its imports sorted as well; Markdown is fixed with markdownlint.
 function DoAutoFormat()
+    local bufnr = vim.api.nvim_get_current_buf()
+    if pyright_sorts_imports(bufnr) then
+        require("config.python").organize_imports(bufnr)
+    end
     require("conform").format({ lsp_format = "fallback", timeout_ms = 5000 })
 end
 
@@ -73,6 +96,9 @@ function FormatAll()
     for _, file in ipairs(paths) do
         if vim.fn.filereadable(file) == 1 then
             if pcall(vim.cmd.edit, vim.fn.fnameescape(file)) then
+                if pyright_sorts_imports(0) then
+                    require("config.python").organize_imports(0)
+                end
                 if
                     conform.format({
                         lsp_format = "fallback",
