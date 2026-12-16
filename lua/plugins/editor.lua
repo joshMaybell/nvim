@@ -43,6 +43,15 @@ for i = 1, 9 do
         desc = "Toggle terminal " .. i,
     })
 end
+-- Pin the floating terminal over a split / float it back (lua/config/termpin.lua)
+table.insert(toggleterm_keys, {
+    [[<C-\>p]],
+    function()
+        require("config.termpin").toggle()
+    end,
+    mode = { "n", "t" },
+    desc = "Pin terminal over a split / unpin",
+})
 
 return {
     -- Quick file marks
@@ -73,10 +82,15 @@ return {
     -- gc / gb to toggle comments
     { "numToStr/Comment.nvim", event = "VeryLazy", opts = {} },
 
-    -- Floating terminals: <C-\><C-\> toggles, <C-\>1 .. <C-\>9 pick a numbered one
+    -- Floating terminals: <C-\><C-\> toggles, <C-\>1 .. <C-\>9 pick a numbered one,
+    -- <C-\>p pins the terminal over a split (and back)
     {
         "akinsho/toggleterm.nvim",
-        cmd = { "ToggleTerm", "TermExec" },
+        cmd = { "ToggleTerm", "TermExec", "TermPin", "TermUnpin" },
+        config = function(_, opts)
+            require("toggleterm").setup(opts)
+            require("config.termpin").setup()
+        end,
         keys = toggleterm_keys,
         opts = {
             size = 20,

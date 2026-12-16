@@ -31,6 +31,8 @@ local mason_servers = {
     "bashls",
     "marksman", -- markdown
     "omnisharp", -- c#
+    "glsl_analyzer", -- shaders
+    "ols", -- odin (also installs odinfmt; needs `odin` on PATH)
 }
 
 -- Servers that come with their own toolchain, so mason must not manage them.
@@ -38,6 +40,7 @@ local mason_servers = {
 -- and quietly skips the server when it is missing, so these are always
 -- enabled: installing the toolchain later is enough to make one work.
 local external_servers = {
+    "ruff", -- the project's environment, so it matches `uv run ruff`
     "rust_analyzer", -- rustup component add rust-analyzer
     "sourcekit", -- swiftly / Xcode
     "gleam", -- the gleam compiler
@@ -48,7 +51,6 @@ local external_servers = {
 -- Tools that aren't language servers (formatters, linters).
 local mason_tools = {
     "black",
-    "isort",
     "stylua",
     "prettier",
     "markdownlint-cli2",
@@ -206,7 +208,7 @@ return {
             -- every server is restarted from scratch and every diagnostic on
             -- screen is thrown away. `:lsp restart` (built into Neovim) only
             -- restarts the servers attached to the current buffer, and leaves
-            -- the diagnostics from nvim-lint's linters -- pylint, ruff,
+            -- the diagnostics from nvim-lint's linters -- pylint and
             -- markdownlint -- in place, which is usually what still looks
             -- wrong afterwards.
             vim.api.nvim_create_user_command("LspRestart", function()
@@ -274,6 +276,19 @@ return {
             })
 
             vim.lsp.config("pyright", {
+                -- Organizing imports (lua/config/python.lua) arrives as a
+                -- labelled workspace edit; drop the label so Neovim applies
+                -- it without printing "Workspace edit ...".
+                handlers = {
+                    ["workspace/applyEdit"] = function(err, params, ctx)
+                        params.label = nil
+                        return vim.lsp.handlers["workspace/applyEdit"](
+                            err,
+                            params,
+                            ctx
+                        )
+                    end,
+                },
                 settings = {
                     python = {
                         pythonPath = "python3",
@@ -284,6 +299,29 @@ return {
                         },
                     },
                 },
+            })
+
+            -- Lints and offers fixes through `gra`. Formatting stays with
+            -- conform.nvim, which runs ruff too.
+            vim.lsp.config("ruff", {
+                -- Only ruff projects: the rest are linted by pylint.
+                root_dir = function(bufnr, on_dir)
+                    if require("config.python").uses_ruff(bufnr) then
+                        local name = vim.api.nvim_buf_get_name(bufnr)
+                        on_dir(
+                            vim.fs.root(bufnr, {
+                                "pyproject.toml",
+                                "ruff.toml",
+                                ".ruff.toml",
+                                ".git",
+                            }) or vim.fs.dirname(name)
+                        )
+                    end
+                end,
+                -- Hover belongs to pyright; ruff's only explains noqa comments.
+                on_attach = function(client)
+                    client.server_capabilities.hoverProvider = false
+                end,
             })
 
             -- rust-analyzer normally refuses to work outside a Cargo project.

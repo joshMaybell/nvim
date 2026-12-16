@@ -33,9 +33,14 @@ end
 vim.api.nvim_create_autocmd("CursorHold", {
     group = group,
     callback = function()
-        -- Don't fight with an already-open floating window.
+        -- Don't fight with an already-open floating window (a terminal
+        -- pinned over a split doesn't count: it stands in for the split).
+        local termpin = package.loaded["config.termpin"]
         for _, win in ipairs(vim.api.nvim_list_wins()) do
-            if vim.api.nvim_win_get_config(win).relative ~= "" then
+            if
+                vim.api.nvim_win_get_config(win).relative ~= ""
+                and not (termpin and termpin.is_pinned_win(win))
+            then
                 return
             end
         end

@@ -71,6 +71,38 @@ map("i", "<C-l>", "<C-o>l")
 
 map("n", "<leader>v", vim.cmd.vs, { desc = "Vertical split" })
 
+-- Move between windows with <C-\>h/j/k/l in normal, insert and terminal mode
+-- (no <C-\><C-n> first). <C-\><C-h> etc. do the same, as <C-w><C-h> does, so
+-- it doesn't matter when Ctrl is let go. From a terminal pinned over a split
+-- (lua/config/termpin.lua) it moves as if from that split; from any other
+-- floating window, as if from the window you came from.
+local function move_window(dir)
+    if vim.fn.mode() == "i" then
+        vim.cmd.stopinsert()
+    end
+    local termpin = package.loaded["config.termpin"]
+    if termpin and termpin.move(dir) then
+        return
+    end
+    if vim.api.nvim_win_get_config(0).relative ~= "" then
+        local prev = vim.fn.win_getid(vim.fn.winnr("#"))
+        if prev ~= 0 then
+            vim.api.nvim_set_current_win(prev)
+            if vim.fn.winnr(dir) == vim.fn.winnr() then
+                return -- the window you came from is as far as it goes
+            end
+        end
+    end
+    vim.cmd.wincmd(dir)
+end
+for _, dir in ipairs({ "h", "j", "k", "l" }) do
+    for _, lhs in ipairs({ [[<C-\>]] .. dir, ([[<C-\><C-%s>]]):format(dir) }) do
+        map({ "n", "i", "t" }, lhs, function()
+            move_window(dir)
+        end, { desc = "Window " .. dir })
+    end
+end
+
 map("n", "$", "$l")
 
 -- Clear the terminal (see ClearTerm in lua/config/functions.lua)

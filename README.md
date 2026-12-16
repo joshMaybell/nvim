@@ -19,6 +19,7 @@ nvim
 | `lua/config/options.lua` | Editor settings |
 | `lua/config/keymaps.lua` | General keymaps |
 | `lua/config/functions.lua` | Global helpers you can call with `:lua` |
+| `lua/config/python.lua` | Decides whether a Python project uses ruff |
 | `lua/config/autocmds.lua` | Autocommands and diagnostic display |
 | `lua/config/lazy.lua` | Plugin manager bootstrap |
 | `lua/plugins/*.lua` | One file per group of plugins |
@@ -41,6 +42,7 @@ These come from the system instead, and are used only if present:
 | `elixir-ls` | Unpacked at `~/.elixir-ls/release/language_server.sh` |
 | `nimlangserver` | `nimble install nimlangserver` |
 | `pylint` | `pip install pylint` in the project's environment |
+| `ruff` | `uv add --dev ruff` or `pip install ruff` in the project's environment |
 
 Neovim prepends `~/.cargo/bin`, `~/.local/share/swiftly/bin` and
 `~/.local/bin` to its own `PATH` at startup, so these are found even when
@@ -52,8 +54,10 @@ is enough to make it start.
 
 A project is treated as a ruff project when it has a `ruff.toml`, a
 `.ruff.toml`, or a `[tool.ruff]` section in `pyproject.toml`. Those get
-`ruff format`, `ruff check --select I --fix` for imports, and `ruff` for
-linting. Everything else gets isort, black and pylint. Nothing to configure.
+`ruff format`, `ruff check --select I --fix` for imports, and the `ruff`
+language server for linting and quick fixes (`gra`). Everything else gets
+its imports sorted by pyright's organize imports, then black, and pylint for
+linting. Nothing to configure.
 
 To decide explicitly, put a `.nvim.lua` in the project root:
 
@@ -92,6 +96,20 @@ sure `sourcekit-lsp` runs from a shell; Neovim adds
 
 `:LspStatus` in a `.swift` buffer shows whether the server attached and
 which directory it picked as the project root.
+
+### Odin
+
+The compiler comes from the system: `odin` has to be on `PATH`. The language
+server, `ols`, and the formatter, `odinfmt`, are installed together by mason.
+
+- `ols` finds the standard library through `odin root` and runs `odin check`
+  on save, so compile errors appear after writing the file.
+- `<leader>ff` formats with `odinfmt`, which reads the nearest `odinfmt.json`.
+- Files are indented with tabs, as `odinfmt` writes them
+  (`after/ftplugin/odin.lua`).
+- A project with its own collections or checker flags describes them in an
+  `ols.json` at its root.
+- After updating the compiler, update `ols` to match: `:MasonInstall ols`.
 
 ### Indentation
 
@@ -152,6 +170,7 @@ Diagnostics appear in a floating window when the cursor rests.
 | `<leader>s` | Replace the word under the cursor across the file |
 | `<leader>h` | Clear search highlight |
 | `<leader>v` | Vertical split |
+| `<C-\>h/j/k/l` | Move to the window left/down/up/right, from normal, insert or terminal mode (`<C-\><C-h>` etc. work too) |
 | `<C-j>` / `<C-k>` | Down / up five lines |
 | `<C-h>` / `<C-l>` | Left / right five columns |
 | `gc` / `gb` | Toggle line / block comment |
@@ -174,7 +193,15 @@ in insert mode instead.
 | --- | --- |
 | `<C-\><C-\>` | Toggle a floating terminal |
 | `<C-\>1` .. `<C-\>9` | Toggle a numbered terminal |
+| `<C-\>p` | Pin the terminal over a split (press the letter shown on it), or unpin it |
 | `<C-l><C-l>` | Clear the terminal |
+
+A pinned terminal is still a float, sized to cover one split exactly, so the
+split under it is never changed. `<C-\><C-\>` hides it (showing the split) and
+brings it back pinned. Moving into the split lands in the terminal.
+`<C-\>h/j/k/l` (or `<C-w>h/j/k/l` in normal mode) move out of it as if from
+the split. `:TermPin [N]` pins to window number N; `:TermUnpin` floats it back
+to the middle.
 
 ### Collaboration
 
@@ -214,7 +241,7 @@ The `:Chat*` commands come from the Python remote plugin. After changing
 server, throws away every diagnostic on screen, then starts the servers again
 and re-runs the linters. Neovim's own `:lsp restart` is narrower -- it only
 restarts the servers attached to the current buffer, and leaves the warnings
-from pylint, ruff and markdownlint behind, which are usually the ones that
+from pylint and markdownlint behind, which are usually the ones that
 still look wrong.
 
 A loose `.rs` file outside any Cargo project still gets hover, completion and
