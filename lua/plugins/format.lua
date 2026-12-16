@@ -39,6 +39,13 @@ return {
                 -- Anything else (rust, c, swift, c#, elixir, ...) is formatted by its language server.
             },
             default_format_opts = { lsp_format = "fallback" },
+            formatters = {
+                black = {
+                    command = function(_, ctx)
+                        return require("config.python").black_command(ctx.buf)
+                    end,
+                },
+            },
         },
     },
     {
