@@ -30,7 +30,6 @@ local mason_servers = {
     "lemminx", -- xml
     "bashls",
     "marksman", -- markdown
-    "omnisharp", -- c#
     "glsl_analyzer", -- shaders
     "ols", -- odin (also installs odinfmt; needs `odin` on PATH)
 }
@@ -46,6 +45,8 @@ local external_servers = {
     "gleam", -- the gleam compiler
     "elixirls", -- ~/.elixir-ls (cmd set below)
     "nim_langserver", -- nimlangserver
+    -- Needs the dotnet SDK, and mason's pinned v2.0.0 download is a dead link.
+    "omnisharp",
 }
 
 -- Tools that aren't language servers (formatters, linters).
@@ -276,6 +277,19 @@ return {
             })
 
             vim.lsp.config("pyright", {
+                -- Prefer the project's .venv over whatever python3 is on PATH,
+                -- or third-party imports resolve as local and sort into the
+                -- wrong group.
+                before_init = function(_, config)
+                    local python = config.root_dir
+                        and require("config.python").venv_executable(
+                            config.root_dir,
+                            "python"
+                        )
+                    if python then
+                        config.settings.python.pythonPath = python
+                    end
+                end,
                 -- Organizing imports (lua/config/python.lua) arrives as a
                 -- labelled workspace edit; drop the label so Neovim applies
                 -- it without printing "Workspace edit ...".

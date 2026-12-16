@@ -3,6 +3,32 @@
 
 local M = {}
 
+--- The path of `<venv>/bin/<exe>` in the nearest `.venv` at or above `dir`
+--- that provides it, or nil. Works whether or not the venv is activated.
+function M.venv_executable(dir, exe)
+    local venvs = vim.fs.find(".venv", {
+        path = dir,
+        upward = true,
+        type = "directory",
+        limit = math.huge,
+    })
+    for _, venv in ipairs(venvs) do
+        local path = venv .. "/bin/" .. exe
+        if vim.fn.executable(path) == 1 then
+            return path
+        end
+    end
+    return nil
+end
+
+--- The project's own black (<project>/.venv/bin/black), so the version pinned
+--- by the project decides the style; mason's black otherwise.
+function M.black_command(bufnr)
+    local name = vim.api.nvim_buf_get_name(bufnr)
+    local dir = name ~= "" and vim.fs.dirname(name) or vim.fn.getcwd()
+    return M.venv_executable(dir, "black") or "black"
+end
+
 --- True when the buffer belongs to a project configured for ruff.
 function M.uses_ruff(bufnr)
     if vim.g.python_formatter == "ruff" then
